@@ -1,31 +1,27 @@
-import {
-  boolean,
-  pgTable,
-  serial,
-  text,
-  timestamp,
-} from "drizzle-orm/pg-core"
+import { index, pgTable, text, timestamp } from "drizzle-orm/pg-core"
+import { nanoid } from "nanoid"
 
-// Starter table so the first migration and query have something to run
-// against. Replace it with your app's real schema.
-export const demoUsers = pgTable("demo_users", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull(),
-  email: text("email").unique(),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-})
+export const bots = pgTable(
+  "bots",
+  {
+    id: text("id").primaryKey().$defaultFn(() => nanoid()),
+    // Third-party user id that owns the bot.
+    userId: text("user_id").notNull(),
+    name: text("name").notNull(),
+    // Seed for the bot's generated face.
+    avatar: text("avatar").notNull().$defaultFn(() => nanoid()),
+    // What the bot is for, in a phrase.
+    job: text("job").notNull(),
+    // How it should go about the job.
+    instructions: text("instructions"),
+    // Third-party sandbox id, created lazily later.
+    sandboxId: text("sandbox_id"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index("bots_user_id_idx").on(table.userId)]
+)
 
-export const todos = pgTable("todos", {
-  id: serial("id").primaryKey(),
-  title: text("title").notNull(),
-  completed: boolean("completed").default(false).notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .defaultNow()
-    .notNull()
-    .$onUpdate(() => new Date()),
-})
+export type Bot = typeof bots.$inferSelect
+export type NewBot = typeof bots.$inferInsert
