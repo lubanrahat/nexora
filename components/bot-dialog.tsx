@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { DicesIcon } from "lucide-react"
 import { nanoid } from "nanoid"
 import * as React from "react"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 
 import { createBot } from "@/actions/bot"
 import { ChatAvatar } from "@/components/chat-avatar"
@@ -42,14 +42,14 @@ function emptyBot(): CreateBotInput {
 
 function BotDialog({ children }: { children: React.ReactElement }) {
   const [open, setOpen] = React.useState(false)
-  const defaultValues = React.useMemo(emptyBot, [])
+  const defaultValues = React.useMemo(() => emptyBot(), [])
   const form = useForm<CreateBotInput>({
     resolver: zodResolver(createBotSchema),
     defaultValues,
   })
 
-  const job = form.watch("job")
-  const avatar = form.watch("avatar")
+  const job = useWatch({ control: form.control, name: "job" })
+  const avatar = useWatch({ control: form.control, name: "avatar" })
   const { errors, isSubmitting } = form.formState
 
   async function onSubmit(values: CreateBotInput) {
@@ -169,7 +169,7 @@ function BotDialog({ children }: { children: React.ReactElement }) {
               <Textarea
                 id="bot-instructions"
                 placeholder="Answer briefly, cite sources, and ask before running anything destructive."
-                className="min-h-20"
+                className="min-h-20 resize-none"
                 aria-invalid={!!errors.instructions}
                 {...form.register("instructions")}
               />

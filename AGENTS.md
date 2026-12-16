@@ -67,3 +67,48 @@ thing:
 Only JavaScript and the HTTP API have a pre-10 form. The other six cores were
 released in 2026 and never had one, so any older-looking PHP, Python, Rust, Go,
 Dart or C# API attributed to DiceBear is invented rather than outdated.
+
+## Forms
+
+One schema, one action, one form component. In this order:
+
+1. Validation lives in `lib/validations/<domain>.ts` and is generated from the
+   Drizzle table with `createInsertSchema` from `drizzle-zod`. Put the user-facing
+   messages in the schema refinements. Derive the client contract with `.pick()`
+   or `.extend()` and expose the `z.infer` type. Ids, owner ids, third-party ids
+   and timestamps stay out of what the client can send.
+2. Writes go through a server action in `actions/<domain>.ts`. Start it with
+   `"use server"`, then `const { userId } = await auth.protect()`; never accept
+   the owner from the client. Take the input as `unknown`, `safeParse` it with the
+   schema, return `{ <entity> } | { error }` instead of throwing on bad input, and
+   `revalidatePath` after the write.
+3. The form is a client component using `react-hook-form` with
+   `zodResolver(schema)`, typed as `z.infer<typeof schema>`, and the same schema
+   the action validates. Defaults also seed generated values, e.g. `nanoid()` for
+   a face or an id.
+4. Read reactive values with `useWatch({ control: form.control, name })`. Never
+   use `form.watch`, which fails the `react-hooks` lint rules.
+
+Layout and states:
+
+- Compose with `FieldGroup` + `Field`, `FieldLabel`, `FieldDescription`,
+  `FieldError`. Never lay out a form with raw `div`s and `space-y-*`.
+- Mirror validation on both sides of a field: `data-invalid` on `Field`,
+  `aria-invalid` on the control, `<FieldError errors={[errors.x]} />` underneath.
+- 2–7 exclusive choices are a `ToggleGroup` + `ToggleGroupItem`, not mapped
+  `Button`s. A preset that fills another field is still a toggle: derive its
+  `value` from that field so it unpresses when the field no longer matches.
+- Submit buttons disable and show `<Spinner data-icon="inline-start" />` while
+  pending. `Button` has no loading prop.
+- Dialog forms always render a `DialogTitle`, put the `FieldGroup` inside a
+  `<form>`, and use `DialogFooter` for Cancel and submit. The trigger button stays
+  in the page and the dialog wraps it with `DialogTrigger render={children}`.
+- Reset the form, including generated values, when the dialog opens and after a
+  successful submit, so a re-open never shows stale input or a reused face.
+- On success: close the dialog and confirm with `toast.add({ title, description })`.
+  On a returned error: `form.setError("root", { message })` and render
+  `<FieldError errors={[errors.root]} />` next to the footer.
+
+Before reporting a form as done, run `bun run typecheck`, `bun run lint` and
+`bun run build`, then exercise it in the browser: open it, apply presets, shuffle
+or reset generated values, and submit empty to confirm the error states render.
