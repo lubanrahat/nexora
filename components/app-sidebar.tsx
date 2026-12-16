@@ -2,7 +2,7 @@
 
 import { UserButton } from "@clerk/nextjs"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { PlusIcon, SearchIcon, UsersIcon } from "lucide-react"
 import * as React from "react"
 
@@ -37,12 +37,25 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarRail,
+  useSidebar,
 } from "@/components/ui/sidebar"
 
-function ChatPreview({ chat }: { chat: SidebarChat }) {
+function ChatPreview({
+  chat,
+  compactAvatar = false,
+}: {
+  chat: SidebarChat
+  compactAvatar?: boolean
+}) {
   return (
     <>
-      <ChatAvatar seed={chat.avatar} />
+      <ChatAvatar
+        seed={chat.avatar}
+        className={
+          compactAvatar ? "group-data-[collapsible=icon]:size-4" : undefined
+        }
+      />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex min-w-0 items-center justify-between gap-2">
           <span className="truncate font-medium">{chat.name}</span>
@@ -60,6 +73,8 @@ function ChatPreview({ chat }: { chat: SidebarChat }) {
 
 export function AppSidebar({ chats }: { chats: SidebarChat[] }) {
   const router = useRouter()
+  const pathname = usePathname()
+  const { state } = useSidebar()
   const [botDialogOpen, setBotDialogOpen] = React.useState(false)
   const [chatSearchOpen, setChatSearchOpen] = React.useState(false)
 
@@ -79,7 +94,7 @@ export function AppSidebar({ chats }: { chats: SidebarChat[] }) {
   }, [])
 
   return (
-    <Sidebar>
+    <Sidebar collapsible="icon">
       <SidebarHeader>
         <div className="flex justify-end">
           <DropdownMenu>
@@ -110,12 +125,16 @@ export function AppSidebar({ chats }: { chats: SidebarChat[] }) {
         <Button
           type="button"
           variant="ghost"
-          className="h-8 w-full min-w-0 justify-start rounded-lg border border-input bg-transparent px-2.5 py-1 text-base font-normal text-muted-foreground transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
+          aria-label="Search chats"
+          title="Search chats"
+          className="h-8 w-full min-w-0 justify-start rounded-lg border border-input bg-transparent px-2.5 py-1 text-base font-normal text-muted-foreground transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:border-transparent group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-2! group-data-[collapsible=icon]:text-sidebar-foreground dark:group-data-[collapsible=icon]:bg-transparent"
           onClick={() => setChatSearchOpen(true)}
         >
           <SearchIcon data-icon="inline-start" />
-          <span className="flex-1 text-left">Search</span>
-          <KbdGroup>
+          <span className="flex-1 text-left group-data-[collapsible=icon]:hidden">
+            Search
+          </span>
+          <KbdGroup className="group-data-[collapsible=icon]:hidden">
             <Kbd>⌘</Kbd>
             <Kbd>K</Kbd>
           </KbdGroup>
@@ -131,9 +150,11 @@ export function AppSidebar({ chats }: { chats: SidebarChat[] }) {
                   <SidebarMenuItem key={chat.id}>
                     <SidebarMenuButton
                       render={<Link href={`/chats/${chat.id}`} />}
-                      className="h-auto min-h-12 items-center py-2"
+                      tooltip={chat.name}
+                      isActive={pathname === `/chats/${chat.id}`}
+                      className="h-auto min-h-12 items-center py-2 group-data-[collapsible=icon]:h-8! group-data-[collapsible=icon]:min-h-8! group-data-[collapsible=icon]:gap-0"
                     >
-                      <ChatPreview chat={chat} />
+                      <ChatPreview chat={chat} compactAvatar />
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 ))}
@@ -148,7 +169,7 @@ export function AppSidebar({ chats }: { chats: SidebarChat[] }) {
       </SidebarContent>
       <SidebarFooter className="p-0">
         <SidebarMenu>
-          <SidebarMenuItem>
+          <SidebarMenuItem className="flex justify-center">
             {/*
               UserButton ignores className and its appearance drops nested
               pseudo styles, so it cannot paint its own hover state. The menu
@@ -158,7 +179,7 @@ export function AppSidebar({ chats }: { chats: SidebarChat[] }) {
             */}
             <SidebarMenuButton
               size="lg"
-              className="h-16 rounded-none p-0 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-sidebar-ring"
+              className="h-16 rounded-none p-0 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-sidebar-ring group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:rounded-md"
               render={<div />}
             >
               <UserButton
@@ -173,7 +194,7 @@ export function AppSidebar({ chats }: { chats: SidebarChat[] }) {
                     userButtonTrigger: {
                       width: "100%",
                       height: "100%",
-                      padding: "0 1rem",
+                      padding: state === "collapsed" ? 0 : "0 1rem",
                       borderRadius: 0,
                       justifyContent: "flex-start",
                       backgroundColor: "transparent",
@@ -205,6 +226,7 @@ export function AppSidebar({ chats }: { chats: SidebarChat[] }) {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
+      <SidebarRail />
       <BotDialog open={botDialogOpen} onOpenChange={setBotDialogOpen} />
       <CommandDialog
         open={chatSearchOpen}
