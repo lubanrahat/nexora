@@ -40,13 +40,31 @@ function emptyBot(): CreateBotInput {
   return { name: "", job: "", instructions: "", avatar: nanoid() }
 }
 
-function BotDialog({ children }: { children: React.ReactElement }) {
-  const [open, setOpen] = React.useState(false)
+function BotDialog({
+  children,
+  open: openProp,
+  onOpenChange,
+}: {
+  // The trigger is optional so a caller can open the dialog from elsewhere,
+  // like a menu item.
+  children?: React.ReactElement
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+}) {
+  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(false)
+  const open = openProp ?? uncontrolledOpen
   const defaultValues = React.useMemo(() => emptyBot(), [])
   const form = useForm<CreateBotInput>({
     resolver: zodResolver(createBotSchema),
     defaultValues,
   })
+
+  function setOpen(nextOpen: boolean) {
+    if (openProp === undefined) {
+      setUncontrolledOpen(nextOpen)
+    }
+    onOpenChange?.(nextOpen)
+  }
 
   const job = useWatch({ control: form.control, name: "job" })
   const avatar = useWatch({ control: form.control, name: "avatar" })
@@ -80,7 +98,7 @@ function BotDialog({ children }: { children: React.ReactElement }) {
         }
       }}
     >
-      <DialogTrigger render={children} />
+      {children ? <DialogTrigger render={children} /> : null}
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>New bot</DialogTitle>

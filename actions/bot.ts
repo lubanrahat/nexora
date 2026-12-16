@@ -44,7 +44,7 @@ export async function createBot(input: unknown) {
     return { bot, chat }
   })
 
-  revalidatePath("/")
+  revalidatePath("/(dashboard)", "layout")
 
   return { bot, chat }
 }
